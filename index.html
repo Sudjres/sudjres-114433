@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Subjres</title>
+<style>
+  :root{
+    --bg:#0d1021;
+    --bg2:#161a33;
+    --card:#1e2342;
+    --line:#333a63;
+    --text:#eef1ff;
+    --muted:#9aa3d0;
+    --pink:#ff5d8f;
+    --cyan:#4fd8ff;
+    --purple:#a06bff;
+    --green:#3ddc84;
+    --wechat:#22c55e;
+    --github:#e6edf3;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    background:radial-gradient(1200px 800px at 20% -10%,#2a2160 0%,var(--bg) 55%),var(--bg);
+    color:var(--text);
+    font-family:"Noto Sans SC",system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+    overflow-x:hidden;
+    min-height:100%;
+  }
+
+  /* ===== 顶部加载条 ===== */
+  #top-loader{
+    position:fixed;top:0;left:0;right:0;height:4px;z-index:300;
+    opacity:0;pointer-events:none;transition:opacity .25s ease;
+  }
+  #top-loader.show{opacity:1}
+  #top-loader i{
+    display:block;height:100%;width:0;border-radius:0 4px 4px 0;
+    background:linear-gradient(90deg,var(--cyan),var(--purple),var(--pink));
+    box-shadow:0 0 14px rgba(79,216,255,.8);
+  }
+
+  /* ===== 开场动画 ===== */
+  #splash{
+    position:fixed;inset:0;z-index:99;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    background:radial-gradient(900px 600px at 50% 40%,#3a2d7a 0%,#0d1021 70%);
+    transition:opacity .7s ease, visibility .7s ease;
+  }
+  #splash.hide{opacity:0;visibility:hidden}
+  .splash-logo{
+    font-size:56px;font-weight:900;letter-spacing:6px;
+    background:linear-gradient(90deg,var(--pink),var(--purple),var(--cyan));
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    animation:popIn 1.1s cubic-bezier(.2,.9,.3,1.2) both;
+  }
+  .splash-sub{margin-top:14px;color:var(--muted);letter-spacing:3px;animation:fadeUp 1s .3s both}
+  .splash-bar{margin-top:30px;width:220px;height:4px;border-radius:99px;background:#2a3055;overflow:hidden}
+  .splash-bar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--pink),var(--cyan));animation:load 1.8s .2s ease forwards}
+  @keyframes popIn{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+  @keyframes fadeUp{from{transform:translateY(18px);opacity:0}to{transform:translateY(0);opacity:1}}
+  @keyframes load{to{width:100%}}
+
+  /* ===== 通用布局 ===== */
+  .view{display:none;min-height:100vh;padding:24px}
+  .view.active{display:block;animation:viewIn .6s ease both}
+  @keyframes viewIn{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+  .wrap{max-width:460px;margin:0 auto;width:100%}
+  /* 登录 / 注册页：内容居中显示在面前，不用往下滑 */
+  #auth,#register{display:none;min-height:100vh;align-items:center;justify-content:center;overflow-y:auto}
+  #auth.active,#register.active{display:flex}
+  .title{
+    font-size:34px;font-weight:900;text-align:center;line-height:1.3;
+    background:linear-gradient(90deg,var(--cyan),var(--purple),var(--pink));
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .subtitle{text-align:center;color:var(--muted);margin-top:12px;letter-spacing:1px}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    border:none;cursor:pointer;border-radius:14px;font-size:16px;font-weight:700;
+    padding:14px 22px;color:#fff;position:relative;overflow:hidden;
+    transition:transform .25s cubic-bezier(.2,.8,.3,1.2),filter .25s ease,box-shadow .25s ease;
+  }
+  .btn:hover{transform:translateY(-2px) scale(1.02);filter:brightness(1.12);box-shadow:0 10px 26px rgba(120,90,255,.35)}
+  .btn:active{transform:translateY(0) scale(.98)}
+  .btn-primary{width:100%;background:linear-gradient(90deg,var(--purple),var(--pink))}
+  .btn-sm{padding:8px 14px;font-size:13px;border-radius:10px}
+  .ghost{background:transparent;border:1px solid var(--line);color:var(--muted)}
+  .ghost:hover{border-color:var(--cyan);color:var(--cyan)}
+
+  /* ===== 首页 ===== */
+  #home{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+  #home .big{font-size:44px}
+  .home-card{margin-top:40px;display:flex;flex-direction:column;gap:14px;width:100%;max-width:340px}
+  .badge{display:inline-block;margin:18px auto 0;padding:6px 14px;border:1px dashed var(--line);border-radius:99px;color:var(--cyan);font-size:13px}
+
+  /* ===== 第三方登录 ===== */
+  .oauth{display:flex;flex-direction:column;gap:12px;margin:26px 0}
+  .oauth button{
+    display:flex;align-items:center;gap:12px;padding:13px 16px;border-radius:14px;
+    border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer;
+    font-size:15px;font-weight:600;transition:transform .25s ease,border-color .25s ease,box-shadow .25s ease;
+  }
+  .oauth button:hover{transform:translateY(-2px);border-color:var(--purple);box-shadow:0 8px 20px rgba(120,90,255,.25)}
+  .oauth .ico{width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:900}
+  .ic-wx{background:var(--wechat);color:#fff}
+  .ic-dy{background:#000;color:#25f4ee}
+  .ic-gh{background:var(--github);color:#111}
+  .divider{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:13px;margin:18px 0}
+  .divider::before,.divider::after{content:"";flex:1;height:1px;background:var(--line)}
+
+  /* ===== 表单 ===== */
+  .tabs{display:flex;gap:8px;margin:18px 0;flex-wrap:wrap}
+  .tabs button{
+    flex:1;padding:10px;border-radius:12px;border:1px solid var(--line);background:transparent;
+    color:var(--muted);cursor:pointer;font-size:14px;font-weight:600;transition:all .25s ease;
+  }
+  .tabs button:hover{color:var(--text);border-color:var(--purple)}
+  .tabs button.on{background:var(--card);color:var(--cyan);border-color:var(--cyan);font-weight:800}
+  .field{margin-bottom:14px}
+  .field label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+  .field input,.field textarea{
+    width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);
+    background:var(--bg2);color:var(--text);font-size:15px;outline:none;font-family:inherit;
+    transition:border-color .2s ease,box-shadow .2s ease;
+  }
+  .field textarea{min-height:72px;resize:vertical}
+  .field input:focus,.field textarea:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(79,216,255,.12)}
+  .code-row{display:flex;gap:10px}
+  .code-row input{flex:1}
+  .msg{font-size:13px;min-height:18px;margin-top:6px}
+  .err{color:var(--pink)}
+  .ok{color:var(--green)}
+  .tip{color:var(--muted);font-size:12px;margin-top:6px}
+
+  /* 右下角小注册按钮（只在登录页显示） */
+  .register-float{position:fixed;right:18px;bottom:18px;z-index:20}
+  .register-float .btn{background:linear-gradient(135deg,var(--cyan),var(--purple));color:#fff;box-shadow:0 8px 20px rgba(80,80,200,.35)}
+
+  /* ===== 主站框架 ===== */
+  #app{padding:0}
+  .topnav{
+    position:sticky;top:0;z-index:30;
+    display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+    padding:12px 18px;background:rgba(13,16,33,.9);backdrop-filter:blur(12px);
+    border-bottom:1px solid var(--line);
+  }
+  .nav-left{display:flex;align-items:center;gap:4px;flex:1 1 auto;min-width:0;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}
+  .nav-left::-webkit-scrollbar{display:none}
+  .nav-logo{
+    font-size:20px;font-weight:900;letter-spacing:2px;margin-right:8px;cursor:pointer;white-space:nowrap;
+    background:linear-gradient(90deg,var(--cyan),var(--pink));
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    transition:transform .25s ease;
+  }
+  .nav-logo:hover{transform:scale(1.06)}
+  .nav-link{
+    position:relative;background:none;border:none;color:var(--muted);cursor:pointer;white-space:nowrap;
+    font-size:15px;font-weight:500;padding:8px 12px;border-radius:10px;
+    transition:color .25s ease,font-weight .25s ease,transform .25s ease;
+  }
+  .nav-link:hover{color:var(--cyan);font-weight:800;transform:translateY(-1px)}
+  .nav-link.on{color:var(--text);font-weight:800}
+  .nav-link::after{
+    content:"";position:absolute;left:50%;bottom:2px;width:6px;height:6px;border-radius:50%;
+    background:var(--cyan);transform:translateX(-50%) scale(0);opacity:0;
+    transition:transform .28s cubic-bezier(.2,.9,.3,1.4),opacity .28s ease;
+  }
+  .nav-link:hover::after,.nav-link.on::after{transform:translateX(-50%) scale(1);opacity:1}
+
+  .trial-badge{
+    display:none;align-items:center;gap:7px;white-space:nowrap;
+    font-size:13px;font-weight:700;color:#ffd98a;
+    background:rgba(255,184,107,.12);border:1px solid rgba(255,184,107,.4);
+    padding:6px 12px;border-radius:99px;margin-right:6px;
+  }
+  .trial-badge.show{display:inline-flex}
+  .trial-badge b{color:#ffb86b;font-variant-numeric:tabular-nums}
+  .trial-badge.urgent{color:var(--pink);border-color:var(--pink);background:rgba(255,93,143,.12);animation:blink 1s infinite}
+  .trial-badge.urgent b{color:var(--pink)}
+  @keyframes blink{50%{opacity:.55}}
+
+  .nav-right{display:flex;align-items:center;gap:10px;flex:0 0 auto;margin-left:auto}
+  .user-chip{display:flex;align-items:center;gap:10px;cursor:pointer;position:relative;padding:4px 8px;border-radius:99px;transition:background .2s ease}
+  .user-chip:hover{background:var(--card)}
+  .avatar{
+    width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    font-size:16px;font-weight:900;color:#fff;border:2px solid rgba(255,255,255,.18);flex-shrink:0;
+  }
+  .user-name{font-size:14px;font-weight:700;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .dropdown{
+    position:absolute;right:0;top:52px;min-width:160px;background:var(--card);
+    border:1px solid var(--line);border-radius:14px;padding:8px;display:none;
+    box-shadow:0 14px 34px rgba(0,0,0,.45);animation:viewIn .25s ease both;z-index:40;
+  }
+  .dropdown.show{display:block}
+  .dropdown .dd-bio{font-size:12px;color:var(--muted);padding:8px 12px;border-bottom:1px solid var(--line);margin-bottom:6px;max-width:220px}
+  .dropdown button{width:100%;text-align:left;background:none;border:none;color:var(--text);padding:10px 12px;border-radius:10px;cursor:pointer;font-size:14px}
+  .dropdown button:hover{background:var(--bg2);color:var(--pink)}
+
+  .app-main{max-width:900px;margin:0 auto;padding:34px 22px 80px}
+  .welcome-bar{
+    background:linear-gradient(90deg,rgba(160,107,255,.14),rgba(79,216,255,.08));
+    border:1px solid var(--line);border-radius:16px;padding:16px 20px;margin-bottom:26px;
+  }
+  .welcome-bar .w-name{font-size:18px;font-weight:800}
+  .welcome-bar .w-bio{color:var(--muted);font-size:13px;margin-top:5px}
+  .sec{display:none;animation:viewIn .45s ease both}
+  .sec.active{display:block}
+  .sec h1{font-size:30px;font-weight:900;margin-bottom:10px}
+  .sec .sec-sub{color:var(--muted);margin-bottom:26px}
+  .pending-card{
+    border:1px dashed var(--line);border-radius:20px;padding:54px 24px;text-align:center;
+    background:linear-gradient(180deg,rgba(160,107,255,.06),rgba(79,216,255,.04));
+  }
+  .pending-card .dot{
+    width:14px;height:14px;border-radius:50%;margin:0 auto 16px;
+    background:var(--cyan);box-shadow:0 0 0 0 rgba(79,216,255,.5);animation:pulse 1.6s infinite;
+  }
+  @keyframes pulse{
+    0%{box-shadow:0 0 0 0 rgba(79,216,255,.45)}
+    70%{box-shadow:0 0 0 14px rgba(79,216,255,0)}
+    100%{box-shadow:0 0 0 0 rgba(79,216,255,0)}
+  }
+  .pending-card .big-text{font-size:22px;font-weight:800;color:var(--cyan)}
+  .pending-card .small-text{color:var(--muted);margin-top:8px;font-size:14px}
+
+  #toast{
+    position:fixed;top:22px;left:50%;transform:translateX(-50%) translateY(-16px);
+    background:var(--card);border:1px solid var(--pink);color:var(--text);
+    padding:12px 22px;border-radius:99px;font-size:14px;font-weight:700;z-index:200;
+    opacity:0;pointer-events:none;transition:all .35s cubic-bezier(.2,.9,.3,1.3);
+    box-shadow:0 12px 30px rgba(0,0,0,.45);max-width:90vw;text-align:center;
+  }
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  /* 右下角按钮组 */
+  .float-stack{position:fixed;right:18px;bottom:18px;z-index:20;display:flex;flex-direction:column;gap:10px;align-items:flex-end}
+  .float-stack .btn{box-shadow:0 8px 20px rgba(80,80,200,.35)}
+  .admin-entry{background:rgba(30,35,66,.94)!important;border:1px solid var(--line)!important;color:var(--muted)!important}
+  .admin-entry:hover{color:var(--cyan)!important;border-color:var(--cyan)!important}
+
+  /* 管理员面板 */
+  #admin{padding:0}
+  .admin-wrap{max-width:960px;margin:0 auto;padding:22px 18px 70px}
+  .admin-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+  .admin-title{font-size:22px;font-weight:900;flex:1;min-width:160px;background:linear-gradient(90deg,var(--cyan),var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .admin-tabs{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap}
+  .admin-tabs button{padding:9px 16px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer;font-size:14px;font-weight:600;transition:all .25s}
+  .admin-tabs button:hover{color:var(--text);border-color:var(--purple)}
+  .admin-tabs button.on{background:var(--card);color:var(--cyan);border-color:var(--cyan);font-weight:800}
+  .user-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin-bottom:12px;animation:viewIn .35s ease both}
+  .user-card .uc-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .user-card .uc-name{font-size:17px;font-weight:800}
+  .user-card .uc-source{font-size:12px;color:var(--cyan);border:1px solid rgba(79,216,255,.4);padding:2px 10px;border-radius:99px}
+  .user-card .uc-del{margin-left:auto;background:rgba(255,93,143,.12);border:1px solid rgba(255,93,143,.5);color:var(--pink);border-radius:10px;padding:7px 14px;font-size:13px;font-weight:700;cursor:pointer;transition:all .2s}
+  .user-card .uc-del:hover{background:var(--pink);color:#fff}
+  .user-card .uc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px 18px;margin-top:12px;font-size:13px;color:var(--muted)}
+  .user-card .uc-grid b{color:var(--text);font-weight:600;word-break:break-all}
+  .admin-empty{text-align:center;color:var(--muted);padding:60px 20px;border:1px dashed var(--line);border-radius:18px;line-height:1.9}
+  #admin-doc{width:100%;min-height:340px;background:var(--bg2);border:1px solid var(--line);border-radius:14px;color:var(--text);padding:14px;font-family:ui-monospace,Consolas,monospace;font-size:13px;line-height:1.7;resize:vertical;outline:none}
+  .doc-actions{display:flex;gap:10px;margin:12px 0;flex-wrap:wrap}
+  .admin-other{border:1px dashed var(--line);border-radius:18px;padding:50px 20px;text-align:center;color:var(--muted);font-size:18px;font-weight:700}
+
+  @media (max-width:560px){
+    .topnav{padding:10px 12px;gap:8px}
+    .nav-logo{font-size:18px;margin-right:4px}
+    .nav-link{padding:7px 9px;font-size:14px}
+    .user-name{max-width:74px;font-size:13px}
+    .avatar{width:34px;height:34px;font-size:14px}
+    .trial-badge{padding:5px 9px;font-size:12px}
+    #home .big{font-size:34px}
+  }
+</style>
+</head>
+<body>
+
+<!-- 顶部加载条 -->
+<div id="top-loader"><i></i></div>
+
+<!-- ===== 开场动画 ===== -->
+<div id="splash">
+  <div class="splash-logo">Subjres</div>
+  <div class="splash-sub">www.Sudjres.com</div>
+  <div class="splash-bar"><i></i></div>
+</div>
+
+<!-- ===== 首页 ===== -->
+<section id="home" class="view">
+  <div class="wrap">
+    <div class="title big">欢迎进入 Subjres 的网站</div>
+    <div class="badge">www.Sudjres.com</div>
+    <div class="home-card">
+      <button class="btn btn-primary" onclick="goAuth()">登录 / 注册</button>
+      <button class="btn ghost" onclick="enterGuest()">先逛逛</button>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 登录页（独立页面，居中显示） ===== -->
+<section id="auth" class="view">
+  <div class="wrap">
+    <div class="title">登录 Subjres</div>
+    <div class="subtitle">选择你喜欢的方式进入</div>
+
+    <div class="oauth">
+      <button onclick="oauthLogin('微信')"><span class="ico ic-wx">微</span>微信登录</button>
+      <button onclick="oauthLogin('抖音')"><span class="ico ic-dy">抖</span>抖音登录</button>
+      <button onclick="oauthLogin('GitHub')"><span class="ico ic-gh">Git</span>GitHub 登录</button>
+    </div>
+
+    <div class="divider">或使用账号登录</div>
+
+    <div class="tabs">
+      <button class="on" data-tab="account" onclick="switchTab('account')">账号密码</button>
+      <button data-tab="email" onclick="switchTab('email')">邮箱登录</button>
+      <button data-tab="phone" onclick="switchTab('phone')">手机验证码</button>
+    </div>
+
+    <div id="tab-account">
+      <div class="field"><label>用户名（随便填）</label><input id="ac-user" placeholder="请输入用户名"></div>
+      <div class="field"><label>密码（8-18 位）</label><input id="ac-pass" type="password" maxlength="18" placeholder="请输入 8-18 位密码"></div>
+      <div class="msg" id="ac-msg"></div>
+      <button class="btn btn-primary" onclick="accountLogin()">立即登录</button>
+    </div>
+
+    <div id="tab-email" style="display:none">
+      <div class="field"><label>邮箱地址</label><input id="em-addr" placeholder="如 name@qq.com / 163 / Gmail / Outlook"></div>
+      <div class="field"><label>密码（8-18 位）</label><input id="em-pass" type="password" maxlength="18" placeholder="请输入 8-18 位密码"></div>
+      <div class="msg" id="em-msg"></div>
+      <button class="btn btn-primary" onclick="emailLogin()">邮箱登录</button>
+      <div class="tip">支持常见邮箱：QQ、163、126、Gmail、Outlook、Hotmail、Yahoo 等。</div>
+    </div>
+
+    <div id="tab-phone" style="display:none">
+      <div class="field"><label>手机号</label><input id="ph-num" maxlength="11" placeholder="请输入 11 位手机号"></div>
+      <div class="field"><label>短信验证码</label>
+        <div class="code-row">
+          <input id="ph-code" maxlength="6" placeholder="6 位验证码">
+          <button class="btn ghost btn-sm" id="ph-send" onclick="sendCode()">发送验证码</button>
+        </div>
+      </div>
+      <div class="msg" id="ph-msg"></div>
+      <button class="btn btn-primary" onclick="phoneLogin()">确认登录</button>
+      <div class="tip">演示环境：验证码由前端模拟生成，不会真正发送短信。</div>
+    </div>
+  </div>
+
+  <!-- 右下角按钮组：注册 + 管理员面板 -->
+  <div class="float-stack">
+    <button class="btn btn-sm" onclick="goRegister()">注册</button>
+    <button class="btn btn-sm admin-entry" onclick="goAdmin()">🛠 管理员面板</button>
+  </div>
+</section>
+
+<!-- ===== 独立注册页（居中显示） ===== -->
+<section id="register" class="view">
+  <div class="wrap">
+    <div class="title">创建账号</div>
+    <div class="subtitle">注册后自动登录并进入网站</div>
+    <div style="margin-top:24px">
+      <div class="field"><label>用户名（随便填）</label><input id="rg-user" placeholder="设置用户名"></div>
+      <div class="field"><label>密码（8-18 位）</label><input id="rg-pass" type="password" maxlength="18" placeholder="设置 8-18 位密码"></div>
+      <div class="field"><label>简介（选填，介绍一下自己）</label><textarea id="rg-bio" maxlength="120" placeholder="例如：我喜欢玩我的世界，也喜欢做网站……"></textarea></div>
+      <div class="field"><label>确认密码（必须和上面完全一致）</label><input id="rg-pass2" type="password" maxlength="18" placeholder="再输入一遍密码"></div>
+      <div class="msg" id="rg-msg"></div>
+      <button class="btn btn-primary" onclick="doRegister()">完成注册</button>
+      <button class="btn ghost btn-sm" style="margin-top:12px;width:100%" onclick="goAuth()">返回登录</button>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 主站框架 ===== -->
+<section id="app" class="view">
+  <nav class="topnav">
+    <div class="nav-left">
+      <span class="trial-badge" id="trial-badge">⏱ 体验剩余 <b id="trial-time">02:00</b></span>
+      <span class="nav-logo" onclick="showSection('home')">Subjres</span>
+      <button class="nav-link" data-sec="intro" onclick="showSection('intro')">介绍</button>
+      <button class="nav-link" data-sec="features" onclick="showSection('features')">功能</button>
+      <button class="nav-link" data-sec="team" onclick="showSection('team')">团队</button>
+      <button class="nav-link" data-sec="other" onclick="showSection('other')">其他</button>
+    </div>
+    <div class="nav-right" id="nav-right"></div>
+  </nav>
+
+  <main class="app-main">
+    <div class="welcome-bar" id="welcome-bar"></div>
+
+    <section class="sec active" id="sec-home">
+      <h1>首页</h1>
+      <p class="sec-sub">欢迎来到 Subjres</p>
+      <div class="pending-card"><div class="dot"></div><div class="big-text">未完待续</div><div class="small-text">首页内容后续补充</div></div>
+    </section>
+    <section class="sec" id="sec-intro">
+      <h1>介绍</h1>
+      <p class="sec-sub">关于 Subjres</p>
+      <div class="pending-card"><div class="dot"></div><div class="big-text">未完待续</div><div class="small-text">介绍内容后续补充</div></div>
+    </section>
+    <section class="sec" id="sec-features">
+      <h1>功能</h1>
+      <p class="sec-sub">站点功能一览</p>
+      <div class="pending-card"><div class="dot"></div><div class="big-text">未完待续</div><div class="small-text">功能内容后续补充</div></div>
+    </section>
+    <section class="sec" id="sec-team">
+      <h1>团队</h1>
+      <p class="sec-sub">认识我们</p>
+      <div class="pending-card"><div class="dot"></div><div class="big-text">未完待续</div><div class="small-text">团队内容后续补充</div></div>
+    </section>
+    <section class="sec" id="sec-other">
+      <h1>其他</h1>
+      <p class="sec-sub">更多内容</p>
+      <div class="pending-card"><div class="dot"></div><div class="big-text">未完待续</div><div class="small-text">其他内容后续补充</div></div>
+    </section>
+  </main>
+</section>
+
+<!-- ===== 管理员控制面板 ===== -->
+<section id="admin" class="view">
+  <div class="admin-wrap">
+    <div class="admin-top">
+      <button class="btn ghost btn-sm" onclick="go('auth')">← 返回登录</button>
+      <div class="admin-title">🛠 管理员控制面板</div>
+      <button class="btn btn-sm btn-primary" onclick="exportUsersTxt()">导出文本文档</button>
+    </div>
+    <div class="admin-tabs">
+      <button class="on" data-atab="users" onclick="switchAdminTab('users')">登录名单</button>
+      <button data-atab="doc" onclick="switchAdminTab('doc')">文本文档</button>
+      <button data-atab="other" onclick="switchAdminTab('other')">其他</button>
+    </div>
+
+    <div id="atab-users"></div>
+
+    <div id="atab-doc" style="display:none">
+      <div class="doc-actions">
+        <button class="btn btn-sm btn-primary" onclick="renderAdminDoc()">刷新文档</button>
+        <button class="btn btn-sm ghost" onclick="copyAdminDoc()">复制全部</button>
+        <button class="btn btn-sm ghost" onclick="exportUsersTxt()">下载 .txt</button>
+      </div>
+      <textarea id="admin-doc" readonly></textarea>
+    </div>
+
+    <div id="atab-other" style="display:none">
+      <div class="admin-other">其他功能 · 未完待续</div>
+    </div>
+  </div>
+</section>
+
+<script>
+/* ===== 时长配置（想改快慢改这里，单位毫秒） ===== */
+const NAV_LOAD_MS   = 1800;  // 点登录/注册、跳页面的加载条
+const LOGIN_LOAD_MS = 2600;  // 登录/注册成功后的加载条
+
+/* ===== 状态 ===== */
+let currentUser = null;
+let codeCache = { phone:'', code:'' };
+let trialTimer = null;
+let trialRemaining = 120;
+try{
+  const saved = localStorage.getItem('subjres_user');
+  if(saved) currentUser = JSON.parse(saved);
+}catch(e){}
+
+/* ===== 开场动画 ===== */
+window.addEventListener('load', ()=>{
+  setTimeout(()=>{
+    document.getElementById('splash').classList.add('hide');
+    if(currentUser){ enterApp(null); } else { go('home'); }
+  }, 2100);
+});
+
+/* ===== 顶部加载条 ===== */
+function showLoading(duration, done){
+  const bar = document.getElementById('top-loader');
+  const fill = bar.querySelector('i');
+  bar.classList.add('show');
+  fill.style.transition = 'none';
+  fill.style.width = '0%';
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    fill.style.transition = 'width ' + duration + 'ms cubic-bezier(.2,.8,.2,1)';
+    fill.style.width = '100%';
+  }));
+  setTimeout(()=>{
+    bar.classList.remove('show');
+    fill.style.width = '0%';
+    if(done) done();
+  }, duration + 180);
+}
+
+/* ===== 路由（带自动检测：已登录就不再显示登录/注册页） ===== */
+function go(name){
+  if((name==='auth' || name==='register') && currentUser){
+    enterApp(null);
+    return;
+  }
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById(name).classList.add('active');
+  window.scrollTo(0,0);
+}
+
+/* 首页点「登录/注册」：先加载条，再进登录页 */
+function goAuth(){
+  if(currentUser){ enterApp(null); return; }
+  showLoading(NAV_LOAD_MS, ()=>go('auth'));
+}
+/* 点右下角「注册」：先加载条，再进独立注册页 */
+function goRegister(){
+  if(currentUser){ enterApp(null); return; }
+  showLoading(NAV_LOAD_MS, ()=>go('register'));
+}
+
+/* ===== 登录方式切换 ===== */
+function switchTab(tab){
+  document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('on'));
+  document.querySelector(`.tabs button[data-tab="${tab}"]`).classList.add('on');
+  ['account','email','phone'].forEach(t=>{
+    document.getElementById('tab-'+t).style.display = t===tab?'block':'none';
+  });
+}
+
+/* ===== 校验 ===== */
+function isPass(p){ return /^.{8,18}$/.test(p); }
+function isEmail(e){ return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e); }
+function isPhone(p){ return /^1[3-9]\d{9}$/.test(p); }
+function setMsg(id, text, type){
+  const el = document.getElementById(id);
+  el.textContent = text;
+  el.className = 'msg ' + (type||'');
+}
+const palettes = [
+  ['#ff5d8f','#a06bff'],['#4fd8ff','#3ddc84'],['#a06bff','#ff5d8f'],
+  ['#3ddc84','#4fd8ff'],['#ffb86b','#ff5d8f']
+];
+function avatarColor(name){
+  let h=0; for(const c of name) h=(h+c.charCodeAt(0))%palettes.length;
+  return palettes[h];
+}
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+}
+
+/* ===== Toast ===== */
+function showToast(msg){
+  let t = document.getElementById('toast');
+  if(!t){
+    t = document.createElement('div');
+    t.id = 'toast';
+    document.body.appendChild(t);
+  }
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(()=>t.classList.remove('show'), 2800);
+}
+
+/* ===== 进入主站（登录 / 注册成功后） ===== */
+function enterApp(name, meta, bio, password){
+  stopTrial();
+  document.getElementById('trial-badge').classList.remove('show');
+  if(name){
+    currentUser = { name, meta: meta||'', bio: bio||'' };
+    try{ localStorage.setItem('subjres_user', JSON.stringify(currentUser)); }catch(e){}
+    recordLogin({ name, password: password||'', bio: bio||'', source: meta||'账号登录' });
+  }
+  renderNav();
+  renderWelcome();
+  showSection('home');
+  go('app');
+}
+
+/* ===== 先逛逛：游客 2 分钟体验 ===== */
+function enterGuest(){
+  if(localStorage.getItem('subjres_guest_trial') === 'used'){
+    showToast('请你登录后才可以使用该功能');
+    return;
+  }
+  localStorage.setItem('subjres_guest_trial','used');
+  currentUser = null;
+  renderNav();
+  renderWelcome();
+  showSection('home');
+  go('app');
+  startTrial();
+}
+function startTrial(){
+  stopTrial();
+  trialRemaining = 120;
+  const badge = document.getElementById('trial-badge');
+  const timeEl = document.getElementById('trial-time');
+  badge.classList.add('show');
+  badge.classList.remove('urgent');
+  timeEl.textContent = '02:00';
+  trialTimer = setInterval(()=>{
+    trialRemaining--;
+    const m = String(Math.floor(trialRemaining/60)).padStart(2,'0');
+    const s = String(trialRemaining%60).padStart(2,'0');
+    timeEl.textContent = m + ':' + s;
+    if(trialRemaining <= 15) badge.classList.add('urgent');
+    if(trialRemaining <= 0){
+      stopTrial();
+      badge.classList.remove('show');
+      showToast('体验时间已结束，请登录后继续使用');
+      go('auth');
+    }
+  },1000);
+}
+function stopTrial(){
+  if(trialTimer){ clearInterval(trialTimer); trialTimer = null; }
+}
+
+/* ===== 右上角：登录后只显示头像+名字，绝不显示登录按钮 ===== */
+function renderNav(){
+  const box = document.getElementById('nav-right');
+  if(currentUser){
+    const [c1,c2] = avatarColor(currentUser.name);
+    box.innerHTML = `
+      <div class="user-chip" onclick="toggleMenu(event)">
+        <span class="avatar" style="background:linear-gradient(135deg,${c1},${c2})">${escapeHtml(currentUser.name.slice(0,1).toUpperCase())}</span>
+        <span class="user-name">${escapeHtml(currentUser.name)}</span>
+        <div class="dropdown" id="user-menu">
+          ${currentUser.bio ? `<div class="dd-bio">${escapeHtml(currentUser.bio)}</div>` : ''}
+          <button onclick="logout()">退出登录</button>
+        </div>
+      </div>`;
+  }else{
+    box.innerHTML = `<button class="btn btn-sm btn-primary" onclick="goAuth()">登录 / 注册</button>`;
+  }
+}
+function toggleMenu(e){
+  e.stopPropagation();
+  const m = document.getElementById('user-menu');
+  if(m) m.classList.toggle('show');
+}
+document.addEventListener('click', ()=>{
+  const m = document.getElementById('user-menu');
+  if(m) m.classList.remove('show');
+});
+
+/* ===== 欢迎条 ===== */
+function renderWelcome(){
+  const bar = document.getElementById('welcome-bar');
+  if(currentUser){
+    bar.innerHTML = `
+      <div class="w-name">你好，${escapeHtml(currentUser.name)} 👋</div>
+      <div class="w-bio">${currentUser.bio ? escapeHtml(currentUser.bio) : '欢迎来到 Subjres，内容正在陆续补充中。'}</div>`;
+  }else{
+    bar.innerHTML = `
+      <div class="w-name">游客体验模式</div>
+      <div class="w-bio">体验时间结束后需要登录才能继续使用。</div>`;
+  }
+}
+
+/* ===== 板块切换 ===== */
+function showSection(sec){
+  document.querySelectorAll('.sec').forEach(s=>s.classList.remove('active'));
+  document.getElementById('sec-'+sec).classList.add('active');
+  document.querySelectorAll('.nav-link').forEach(b=>{
+    b.classList.toggle('on', b.dataset.sec===sec);
+  });
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+/* ===== 第三方登录（模拟授权） ===== */
+function oauthLogin(platform){
+  showLoading(LOGIN_LOAD_MS, ()=>enterApp(platform + '用户', '通过' + platform + '授权登录', '', ''));
+}
+
+/* ===== 账号密码登录 ===== */
+function accountLogin(){
+  const u = document.getElementById('ac-user').value.trim();
+  const p = document.getElementById('ac-pass').value;
+  if(!u) return setMsg('ac-msg','请输入用户名','err');
+  if(!isPass(p)) return setMsg('ac-msg','密码必须是 8-18 位','err');
+  setMsg('ac-msg','登录成功','ok');
+  showLoading(LOGIN_LOAD_MS, ()=>enterApp(u,'账号密码登录','',p));
+}
+
+/* ===== 邮箱登录 ===== */
+function emailLogin(){
+  const e = document.getElementById('em-addr').value.trim();
+  const p = document.getElementById('em-pass').value;
+  if(!isEmail(e)) return setMsg('em-msg','邮箱格式不正确，请检查','err');
+  if(!isPass(p)) return setMsg('em-msg','密码必须是 8-18 位','err');
+  setMsg('em-msg','登录成功','ok');
+  showLoading(LOGIN_LOAD_MS, ()=>enterApp(e.split('@')[0],'邮箱：' + e,'',p));
+}
+
+/* ===== 手机验证码 ===== */
+function sendCode(){
+  const num = document.getElementById('ph-num').value.trim();
+  if(!isPhone(num)) return setMsg('ph-msg','手机号格式不正确（11 位，1 开头）','err');
+  const code = String(Math.floor(100000 + Math.random()*900000));
+  codeCache = { phone:num, code };
+  setMsg('ph-msg','验证码已发送（演示）：' + code, 'ok');
+  const btn = document.getElementById('ph-send');
+  btn.disabled = true;
+  let s = 60;
+  const t = setInterval(()=>{
+    btn.textContent = s + 's 后重发';
+    if(--s<0){ clearInterval(t); btn.disabled=false; btn.textContent='发送验证码'; }
+  },1000);
+}
+function phoneLogin(){
+  const num = document.getElementById('ph-num').value.trim();
+  const code = document.getElementById('ph-code').value.trim();
+  if(!isPhone(num)) return setMsg('ph-msg','手机号格式不正确','err');
+  if(!code) return setMsg('ph-msg','请输入验证码','err');
+  if(codeCache.phone!==num || codeCache.code!==code) return setMsg('ph-msg','验证码不正确，请核对后重试','err');
+  setMsg('ph-msg','验证通过，登录成功','ok');
+  showLoading(LOGIN_LOAD_MS, ()=>enterApp('手机用户' + num.slice(-4),'手机号：' + num,'','短信验证码登录'));
+}
+
+/* ===== 注册：用户名 + 密码 + 简介 + 确认密码，成功后加载条并直接进主站 ===== */
+function doRegister(){
+  const u = document.getElementById('rg-user').value.trim();
+  const p1 = document.getElementById('rg-pass').value;
+  const bio = document.getElementById('rg-bio').value.trim();
+  const p2 = document.getElementById('rg-pass2').value;
+  if(!u) return setMsg('rg-msg','请设置用户名','err');
+  if(!isPass(p1)) return setMsg('rg-msg','密码必须是 8-18 位','err');
+  if(p1 !== p2) return setMsg('rg-msg','两次输入的密码不一致，请重新输入','err');
+  setMsg('rg-msg','注册成功，正在进入网站…','ok');
+  showLoading(LOGIN_LOAD_MS, ()=>enterApp(u,'账号注册', bio, p1));
+}
+
+/* ===== 管理员控制面板 ===== */
+function goAdmin(){
+  showLoading(NAV_LOAD_MS, ()=>{
+    renderAdminUsers();
+    renderAdminDoc();
+    go('admin');
+  });
+}
+function getUsers(){
+  try{ return JSON.parse(localStorage.getItem('subjres_users')) || []; }catch(e){ return []; }
+}
+function saveUsers(arr){
+  try{ localStorage.setItem('subjres_users', JSON.stringify(arr)); }catch(e){}
+}
+/* 每次登录/注册成功，写入登录名单（浏览器本地“文本文档”） */
+function recordLogin(rec){
+  const users = getUsers();
+  const now = new Date().toLocaleString('zh-CN',{hour12:false});
+  const idx = users.findIndex(u=>u.name===rec.name);
+  const data = {
+    name: rec.name,
+    password: rec.password || '第三方/验证码登录（无密码）',
+    bio: rec.bio || '',
+    source: rec.source || '账号登录',
+    loginAt: now,
+    lastLoginAt: now
+  };
+  if(idx >= 0){ users[idx] = Object.assign({}, users[idx], data); }
+  else{ users.push(data); }
+  saveUsers(users);
+}
+function switchAdminTab(tab){
+  document.querySelectorAll('.admin-tabs button').forEach(b=>b.classList.remove('on'));
+  document.querySelector('.admin-tabs button[data-atab="'+tab+'"]').classList.add('on');
+  ['users','doc','other'].forEach(t=>{
+    document.getElementById('atab-'+t).style.display = (t===tab ? 'block' : 'none');
+  });
+  if(tab==='doc') renderAdminDoc();
+}
+function renderAdminUsers(){
+  const box = document.getElementById('atab-users');
+  const users = getUsers();
+  if(!users.length){
+    box.innerHTML = '<div class="admin-empty">还没有用户登录过<br>用户登录或注册后会自动出现在这里</div>';
+    return;
+  }
+  box.innerHTML = users.map((u,i)=>`
+    <div class="user-card">
+      <div class="uc-head">
+        <span class="uc-name">${escapeHtml(u.name)}</span>
+        <span class="uc-source">${escapeHtml(u.source || '')}</span>
+        <button class="uc-del" onclick="deleteUser(${i})">🗑 删除该用户</button>
+      </div>
+      <div class="uc-grid">
+        <div>密码：<b>${escapeHtml(u.password || '—')}</b></div>
+        <div>最近登录：<b>${escapeHtml(u.lastLoginAt || u.loginAt || '—')}</b></div>
+        <div>简介：<b>${escapeHtml(u.bio || '未填写')}</b></div>
+      </div>
+    </div>`).join('');
+}
+function deleteUser(i){
+  const users = getUsers();
+  const u = users[i];
+  if(!u) return;
+  if(!confirm('确定删除用户「' + u.name + '」吗？\n删除后该用户需要重新登录。')) return;
+  users.splice(i,1);
+  saveUsers(users);
+  if(currentUser && currentUser.name === u.name){
+    currentUser = null;
+    try{ localStorage.removeItem('subjres_user'); }catch(e){}
+  }
+  renderAdminUsers();
+  renderAdminDoc();
+  showToast('已删除用户：' + u.name);
+}
+function buildAdminText(){
+  const users = getUsers();
+  const lines = [];
+  lines.push('===== Subjres 登录记录（文本文档）=====');
+  lines.push('导出时间：' + new Date().toLocaleString('zh-CN',{hour12:false}));
+  lines.push('用户总数：' + users.length);
+  lines.push('----------------------------------------');
+  users.forEach((u,i)=>{
+    lines.push('[' + (i+1) + '] 用户名：' + u.name);
+    lines.push('    密码：' + (u.password || '—'));
+    lines.push('    简介：' + (u.bio || '未填写'));
+    lines.push('    登录方式：' + (u.source || '—'));
+    lines.push('    最近登录：' + (u.lastLoginAt || u.loginAt || '—'));
+    lines.push('----------------------------------------');
+  });
+  if(!users.length) lines.push('（暂无登录记录）');
+  return lines.join('\n');
+}
+function renderAdminDoc(){
+  const ta = document.getElementById('admin-doc');
+  if(ta) ta.value = buildAdminText();
+}
+function copyAdminDoc(){
+  const ta = document.getElementById('admin-doc');
+  ta.select();
+  try{
+    navigator.clipboard.writeText(ta.value);
+    showToast('已复制全部记录');
+  }catch(e){
+    document.execCommand('copy');
+    showToast('已复制全部记录');
+  }
+}
+function exportUsersTxt(){
+  const text = buildAdminText();
+  const blob = new Blob([text], {type:'text/plain;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'Subjres登录记录.txt';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast('已导出 Subjres登录记录.txt');
+}
+
+/* ===== 退出登录 ===== */
+function logout(){
+  stopTrial();
+  currentUser = null;
+  try{ localStorage.removeItem('subjres_user'); }catch(e){}
+  go('home');
+}
+</script>
+</body>
+</html>
